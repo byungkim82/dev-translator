@@ -1,5 +1,3 @@
-"use client";
-
 import { TranslateForm } from "@/components/TranslateForm";
 import { TranslationResult } from "@/components/TranslationResult";
 import { TmPanel } from "@/components/TmPanel";

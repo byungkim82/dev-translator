@@ -47,7 +47,7 @@
 | T17 | Gemini 호출 타임아웃/재시도 | 기술 | 🟡 | S | 🔲 |
 | T18 | 테스트 기반 구축 (Vitest + 순수 함수 유닛 테스트) | 기술 | 🟡 | M | ✅ |
 | T19 | GitHub Actions 액션 버전 업그레이드 (checkout/setup-node v4→v5) | 기술 | 🟢 | S | ✅ |
-| T20 | Next.js/OpenNext → Vite + Worker 교체 | 기술 | 🔴 | M | 🚧 |
+| T20 | Next.js/OpenNext → Vite + Worker 교체 | 기술 | 🔴 | M | ✅ |
 
 ---
 
@@ -211,10 +211,10 @@ F11 읽기 모드로 의뢰한 영한 번역을 기록으로 남겨 목록에서
 배포 run에서 GitHub 경고: "Node.js 20 is deprecated — `actions/checkout@v4`, `actions/setup-node@v4`가 Node 24에서 강제 실행됨". 비차단(런은 성공)이지만 `actions/checkout@v5`·`actions/setup-node@v5`로 올려 정리. 참고로 이 경고는 앱이 쓰는 Node가 아니라 *액션 런타임*에 대한 것. (선택: job의 `node-version`도 로컬과 같은 22로 상향 고려.)
 **관련 코드:** `.github/workflows/deploy.yml`.
 
-### T20 · Next.js/OpenNext → Vite + Worker 교체 — 🔴 M — 🚧
+### T20 · Next.js/OpenNext → Vite + Worker 교체 — 🔴 M — ✅
 쓰는 기능에 비해 Next.js와 OpenNext의 의존성, 보안 패치, 빌드 비용이 커서 교체. 기능과 API 형식은 그대로 유지.
 **📐 계획:** [`docs/T20-vite-worker-migration-plan.md`](./T20-vite-worker-migration-plan.md)
-**진행 상황:** ✅ PR 1(Next.js 보안 패치, CI Node 22) 배포 완료 · 🚧 PR 2(교체) 구현 완료, 배포 대기 · 🔲 PR 3(정리)
+**진행 상황:** ✅ PR 1(Next.js 보안 패치, CI Node 22) · PR 2(교체) 배포 및 운영 확인 통과 · PR 3(OpenAI 코드와 Next.js 흔적 정리). `npm audit` 66건 → 0건, Worker 965 KB → 15 KB(gzip).
 
 ---
 
@@ -250,3 +250,4 @@ F11 읽기 모드로 의뢰한 영한 번역을 기록으로 남겨 목록에서
 | F11 | 영어 → 한국어 읽기 모드 (일회성 `/api/read`, 방향 토글; 저장·캐시·TM·임베딩 무접촉) — 배포·수동 E2E 통과 | 2026-07-05 | `5e2ceb0`·`7c84b45` |
 | F14 | 영한 읽기 기록 — 배포·운영 확인 통과 | 2026-12-11 | `598b05d`·`0733516` |
 | T19 | GitHub Actions `checkout`/`setup-node` v5, CI Node 22 | 2026-12-11 | `1874ecc` |
+| T20 | Next.js/OpenNext → Vite + Worker 교체 — 배포·운영 확인 통과 | 2026-12-11 | `1874ecc`·`c0f0cd8` |

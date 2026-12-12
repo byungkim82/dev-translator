@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect, useCallback } from "react";
 import { ReadingHistoryCard, type ReadingEntry } from "@/components/ReadingHistoryCard";
 import { Toast } from "@/components/Toast";
