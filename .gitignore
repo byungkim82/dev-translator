@@ -43,6 +43,9 @@ yarn-error.log*
 test-results/
 playwright-report/
 
+# Model comparison output (local only)
+scripts/model-eval/results/
+
 # Logs
 *.log
 logs/
