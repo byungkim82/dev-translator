@@ -1,5 +1,3 @@
-"use client";
-
 import { HistoryCard } from "./HistoryCard";
 
 interface Translation {

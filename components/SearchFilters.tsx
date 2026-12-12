@@ -1,5 +1,3 @@
-"use client";
-
 import { CATEGORIES } from "@/lib/prompts";
 
 interface SearchFiltersProps {

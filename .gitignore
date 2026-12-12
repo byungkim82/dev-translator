@@ -2,10 +2,6 @@
 node_modules/
 .pnpm-store/
 
-# Next.js / OpenNext (leftovers from before the Vite migration)
-.next/
-.open-next/
-
 # Wrangler (Cloudflare local state)
 .wrangler/
 

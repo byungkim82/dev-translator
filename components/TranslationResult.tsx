@@ -1,5 +1,3 @@
-"use client";
-
 import type { Translation } from "@/app/page";
 
 interface TranslationResultProps {

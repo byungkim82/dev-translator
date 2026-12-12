@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useEffect, useCallback } from "react";
 import { HistoryList } from "@/components/HistoryList";
 import { SearchFilters } from "@/components/SearchFilters";

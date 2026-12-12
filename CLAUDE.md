@@ -134,7 +134,6 @@ CREATE TABLE settings (
 
 Set these as Cloudflare Workers secrets:
 - `GEMINI_API_KEY` - Gemini API key for translation
-- `OPENAI_API_KEY` - unused since the bge-m3 switch; still synced by CI until cleaned up
 
 For local development put `GEMINI_API_KEY` in `.dev.vars` (git-ignored).
 
@@ -166,7 +165,7 @@ npm run deploy  # Deploy to Cloudflare Workers
 GitHub Actions workflow (.github/workflows/deploy.yml), on push to main:
 - `verify` job (gate): runs lint + tests (`npm run lint`, `npm run test:run`)
 - `deploy` job (`needs: verify`, runs only after verify passes): builds the frontend, applies D1 migrations, syncs secrets, deploys to Cloudflare Workers
-- Requires GitHub secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (plus GEMINI_API_KEY, OPENAI_API_KEY for secret sync)
+- Requires GitHub secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID (plus GEMINI_API_KEY for secret sync)
 
 ## Authentication
 
