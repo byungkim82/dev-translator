@@ -10,6 +10,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "deploy": "wrangler deploy",
+    "eval:models": "node scripts/model-eval/start.mjs",
     "db:create": "wrangler d1 create dev-translator-db",
     "db:migrate:local": "wrangler d1 migrations apply dev-translator-db --local",
     "db:migrate:prod": "wrangler d1 migrations apply dev-translator-db --remote"
