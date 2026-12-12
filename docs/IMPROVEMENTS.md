@@ -3,7 +3,7 @@
 > 업무용 한↔영 번역 도구의 개선 아이디어를 추적하는 살아있는 문서입니다.
 > 핵심 가치 기준: **"번역 → Slack 붙여넣기 10초 이내, 수작업 교정 최소화"**
 >
-> **마지막 업데이트:** 2026-07-05
+> **마지막 업데이트:** 2026-12-11
 > **사용법:** 항목을 진행할 때 상태를 갱신하고, 커밋 메시지/대화에서 `Q1`, `W6` 같은 ID로 참조하세요. 완료 항목은 아래 [완료 로그](#완료-로그)로 옮깁니다.
 > **작업 규칙:** 모든 개선은 가능한 한 **테스트 커버리지와 함께** 진행합니다 (Vitest 기반 = T18). 순수 로직 → 유닛 테스트, UI → 컴포넌트 테스트, API 라우트 → Workers 풀, 외부 API → `fetch` 모킹.
 
@@ -39,14 +39,15 @@
 | F11 | 영어 → 한국어 (읽기 모드) | 기능 | 🔴 | M | ✅ |
 | F12 | "내 영어 다듬기" 모드 | 기능 | 🟢 | M | 🔲 |
 | F13 | 자주 쓰는 템플릿/스니펫 | 기능 | 🟢 | M | 🔲 |
-| F14 | 영한 읽기 기록 (reading history) | 기능 | 🟡 | S | 🚧 |
+| F14 | 영한 읽기 기록 (reading history) | 기능 | 🟡 | S | ✅ |
 | P14 | 내 과거 번역을 few-shot으로 재활용 | 개인화 | 🔴 | L | ✅ |
 | P15 | 인라인 편집 + 교정 학습 | 개인화 | 🟡 | M | 🔲 |
 | P16 | As-you-type 번역 메모리 (bge-m3 + 옵트인 few-shot; P14/W6 통합) | 개인화 | 🔴 | L | ✅ |
 | T16 | 유사 검색을 Cloudflare Vectorize로 이전 | 기술 | 🟡 | L | 🔲 |
 | T17 | Gemini 호출 타임아웃/재시도 | 기술 | 🟡 | S | 🔲 |
 | T18 | 테스트 기반 구축 (Vitest + 순수 함수 유닛 테스트) | 기술 | 🟡 | M | ✅ |
-| T19 | GitHub Actions 액션 버전 업그레이드 (checkout/setup-node v4→v5) | 기술 | 🟢 | S | 🔲 |
+| T19 | GitHub Actions 액션 버전 업그레이드 (checkout/setup-node v4→v5) | 기술 | 🟢 | S | ✅ |
+| T20 | Next.js/OpenNext → Vite + Worker 교체 | 기술 | 🔴 | M | 🚧 |
 
 ---
 
@@ -155,7 +156,7 @@ B1 수정 포함. 번역이 끝나면 바로 클립보드에 들어가 붙여넣
 스탠드업 업데이트, PR 리뷰 요청, OOO/휴가 알림 등 반복 메시지 원클릭.
 **관련 코드:** 신규 `migrations/`(snippets), settings/메인 UI.
 
-### F14 · 영한 읽기 기록 (reading history) — 🟡 S — 🚧
+### F14 · 영한 읽기 기록 (reading history) — 🟡 S — ✅
 F11 읽기 모드로 의뢰한 영한 번역을 기록으로 남겨 목록에서 확인·삭제. 재사용(TM/few-shot) 없는 "의뢰 로그".
 **📐 설계안:** [`docs/reading-history-design.md`](./reading-history-design.md) — rev2(리뷰 2건 반영). 핵심 결정: **별도 `reading_history` 테이블로 완전 격리** → W9 캐시 방향 오염(P16 트랩)·TM·통계 반전이 애초에 안 생김. 컬럼은 **역할명 `source_text`/`target_text`**(언어명 반전 트랩 회피), 저장은 **`ctx.waitUntil` 백그라운드 + 완전결과만**, 검증은 **실-DB round-trip 테스트**(fake-DB 바인딩순서는 swap에 vacuous).
 **관련 코드:** `migrations/0007_*`(신규 테이블), `lib/reading-history.ts`(신규), `app/api/reading-history/route.ts`(신규), `app/reading-history/page.tsx`·`components/ReadingHistoryCard.tsx`(신규), `app/api/read/route.ts`(저장 배선), `components/Navigation.tsx`(탭).
@@ -206,9 +207,14 @@ F11 읽기 모드로 의뢰한 영한 번역을 기록으로 남겨 목록에서
 - `lib/ai/gemini.ts`의 후처리 로직을 `cleanGeminiOutput()`로 추출해 API 호출 없이 테스트 가능하게 리팩터
 **향후 확장:** `@cloudflare/vitest-pool-workers`로 D1 연동 API 라우트 테스트까지 확대(별도 항목으로 분리 가능).
 
-### T19 · GitHub Actions 액션 버전 업그레이드 — 🟢 S
+### T19 · GitHub Actions 액션 버전 업그레이드 — 🟢 S — ✅
 배포 run에서 GitHub 경고: "Node.js 20 is deprecated — `actions/checkout@v4`, `actions/setup-node@v4`가 Node 24에서 강제 실행됨". 비차단(런은 성공)이지만 `actions/checkout@v5`·`actions/setup-node@v5`로 올려 정리. 참고로 이 경고는 앱이 쓰는 Node가 아니라 *액션 런타임*에 대한 것. (선택: job의 `node-version`도 로컬과 같은 22로 상향 고려.)
 **관련 코드:** `.github/workflows/deploy.yml`.
+
+### T20 · Next.js/OpenNext → Vite + Worker 교체 — 🔴 M — 🚧
+쓰는 기능에 비해 Next.js와 OpenNext의 의존성, 보안 패치, 빌드 비용이 커서 교체. 기능과 API 형식은 그대로 유지.
+**📐 계획:** [`docs/T20-vite-worker-migration-plan.md`](./T20-vite-worker-migration-plan.md)
+**진행 상황:** ✅ PR 1(Next.js 보안 패치, CI Node 22) 배포 완료 · 🚧 PR 2(교체) 구현 완료, 배포 대기 · 🔲 PR 3(정리)
 
 ---
 
@@ -242,3 +248,5 @@ F11 읽기 모드로 의뢰한 영한 번역을 기록으로 남겨 목록에서
 | W7 | 번역 결과 스트리밍 (NDJSON, 4단계) — 배포 후 E2E 수동 검증 권장 | 2026-06-26 | `25cf22c`·`732fabf`·`4508678` |
 | P16 | As-you-type 번역 메모리 (bge-m3 핫패스 분리 + 옵트인 few-shot TM 패널; Phase 3 보류) — 배포·프로덕션 QA 통과 | 2026-06-30 | `200e837`·`a02ba5b`·`4e14613`·`9d138f1` |
 | F11 | 영어 → 한국어 읽기 모드 (일회성 `/api/read`, 방향 토글; 저장·캐시·TM·임베딩 무접촉) — 배포·수동 E2E 통과 | 2026-07-05 | `5e2ceb0`·`7c84b45` |
+| F14 | 영한 읽기 기록 — 배포·운영 확인 통과 | 2026-12-11 | `598b05d`·`0733516` |
+| T19 | GitHub Actions `checkout`/`setup-node` v5, CI Node 22 | 2026-12-11 | `1874ecc` |

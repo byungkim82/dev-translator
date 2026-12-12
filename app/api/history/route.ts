@@ -1,6 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
-
 interface Translation {
   id: string;
   korean_text: string;
@@ -13,12 +10,9 @@ interface Translation {
 }
 
 // GET - List translations with pagination and filters
-export async function GET(request: NextRequest) {
+export async function GET(request: Request, env: CloudflareEnv) {
   try {
-    const { env } = await getCloudflareContext();
-    const cfEnv = env as CloudflareEnv;
-
-    const searchParams = request.nextUrl.searchParams;
+    const searchParams = new URL(request.url).searchParams;
     const page = parseInt(searchParams.get("page") || "1");
     const limit = parseInt(searchParams.get("limit") || "20");
     const search = searchParams.get("search") || "";
@@ -64,7 +58,7 @@ export async function GET(request: NextRequest) {
     query += " LIMIT ? OFFSET ?";
     params.push(limit, offset);
 
-    const stmt = cfEnv.DB.prepare(query);
+    const stmt = env.DB.prepare(query);
     const result = await stmt.bind(...params).all<Translation>();
 
     // Get total count for pagination
@@ -90,10 +84,10 @@ export async function GET(request: NextRequest) {
       countQuery += " AND is_favorite = 1";
     }
 
-    const countStmt = cfEnv.DB.prepare(countQuery);
+    const countStmt = env.DB.prepare(countQuery);
     const countResult = await countStmt.bind(...countParams).first<{ count: number }>();
 
-    return NextResponse.json({
+    return Response.json({
       translations: result.results || [],
       total: countResult?.count || 0,
       page,
@@ -102,7 +96,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("History fetch error:", error);
-    return NextResponse.json(
+    return Response.json(
       { error: "히스토리를 불러오는 중 오류가 발생했습니다" },
       { status: 500 }
     );
@@ -110,16 +104,13 @@ export async function GET(request: NextRequest) {
 }
 
 // PATCH - Update translation (favorite, category, etc.)
-export async function PATCH(request: NextRequest) {
+export async function PATCH(request: Request, env: CloudflareEnv) {
   try {
-    const { env } = await getCloudflareContext();
-    const cfEnv = env as CloudflareEnv;
-
     const body = await request.json() as { id?: string; is_favorite?: boolean; category?: string };
     const { id, is_favorite, category } = body;
 
     if (!id) {
-      return NextResponse.json({ error: "ID가 필요합니다" }, { status: 400 });
+      return Response.json({ error: "ID가 필요합니다" }, { status: 400 });
     }
 
     const updates: string[] = [];
@@ -136,23 +127,23 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (updates.length === 0) {
-      return NextResponse.json({ error: "업데이트할 필드가 없습니다" }, { status: 400 });
+      return Response.json({ error: "업데이트할 필드가 없습니다" }, { status: 400 });
     }
 
     updates.push("updated_at = ?");
     params.push(new Date().toISOString());
     params.push(id);
 
-    await cfEnv.DB.prepare(
+    await env.DB.prepare(
       `UPDATE translations SET ${updates.join(", ")} WHERE id = ?`
     )
       .bind(...params)
       .run();
 
-    return NextResponse.json({ success: true });
+    return Response.json({ success: true });
   } catch (error) {
     console.error("History update error:", error);
-    return NextResponse.json(
+    return Response.json(
       { error: "업데이트 중 오류가 발생했습니다" },
       { status: 500 }
     );
@@ -160,26 +151,23 @@ export async function PATCH(request: NextRequest) {
 }
 
 // DELETE - Delete translation
-export async function DELETE(request: NextRequest) {
+export async function DELETE(request: Request, env: CloudflareEnv) {
   try {
-    const { env } = await getCloudflareContext();
-    const cfEnv = env as CloudflareEnv;
-
     const body = await request.json() as { id?: string };
     const { id } = body;
 
     if (!id) {
-      return NextResponse.json({ error: "ID가 필요합니다" }, { status: 400 });
+      return Response.json({ error: "ID가 필요합니다" }, { status: 400 });
     }
 
-    await cfEnv.DB.prepare("DELETE FROM translations WHERE id = ?")
+    await env.DB.prepare("DELETE FROM translations WHERE id = ?")
       .bind(id)
       .run();
 
-    return NextResponse.json({ success: true });
+    return Response.json({ success: true });
   } catch (error) {
     console.error("History delete error:", error);
-    return NextResponse.json(
+    return Response.json(
       { error: "삭제 중 오류가 발생했습니다" },
       { status: 500 }
     );

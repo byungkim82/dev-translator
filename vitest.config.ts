@@ -9,7 +9,7 @@ export default defineConfig({
     // Pure-logic unit tests run in plain Node; React component tests opt into
     // jsdom per-file via a `// @vitest-environment jsdom` pragma.
     environment: "node",
-    include: ["{lib,app,components}/**/*.test.{ts,tsx}"],
+    include: ["{lib,app,components,worker}/**/*.test.{ts,tsx}"],
   },
   resolve: {
     // Mirror the tsconfig "@/*" path alias so tests can import like the app does.

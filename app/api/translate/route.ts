@@ -1,5 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { streamGeminiText, cleanGeminiOutput } from "@/lib/ai/gemini";
 import { buildTranslationPrompt, type UserContext } from "@/lib/prompts";
 import { generateId } from "@/lib/utils";
@@ -8,7 +6,7 @@ import { encodeStreamEvent, type StreamEvent } from "@/lib/stream-protocol";
 import { finalizeTranslation, recordEdgeEmbedding } from "@/lib/translate-core";
 import { fetchExamplesByIds, type FewShotExample } from "@/lib/examples";
 
-export async function POST(request: NextRequest) {
+export async function POST(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
   try {
     const body = await request.json() as { koreanText?: string; model?: string; style?: string; exampleIds?: unknown };
     const { koreanText: rawKoreanText, model, style } = body;
@@ -23,7 +21,7 @@ export async function POST(request: NextRequest) {
     const hasExamples = exampleIds.length > 0;
 
     if (!rawKoreanText || typeof rawKoreanText !== "string") {
-      return NextResponse.json(
+      return Response.json(
         { error: "번역할 텍스트가 필요합니다" },
         { status: 400 }
       );
@@ -32,14 +30,11 @@ export async function POST(request: NextRequest) {
     // Normalize once (trim) so trivially-different whitespace still hits the cache.
     const koreanText = normalizeKoreanInput(rawKoreanText);
     if (!koreanText) {
-      return NextResponse.json(
+      return Response.json(
         { error: "번역할 텍스트가 필요합니다" },
         { status: 400 }
       );
     }
-
-    const { env, ctx } = await getCloudflareContext();
-    const cfEnv = env as CloudflareEnv;
 
     // W9: exact-match cache. An identical (text, style, model) returns the stored
     // translation instantly — no Gemini/embedding call, no duplicate row. model
@@ -50,13 +45,13 @@ export async function POST(request: NextRequest) {
     // only returns plain (had_examples=0) rows anyway.
     if (!hasExamples) {
       const cached = await findCachedTranslation(
-        cfEnv.DB,
+        env.DB,
         koreanText,
         resolvedStyle,
         resolvedModel
       );
       if (cached) {
-        return NextResponse.json({
+        return Response.json({
           id: cached.id,
           korean_text: cached.korean_text,
           english_text: cached.english_text,
@@ -71,15 +66,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (!cfEnv.GEMINI_API_KEY) {
-      return NextResponse.json(
+    if (!env.GEMINI_API_KEY) {
+      return Response.json(
         { error: "GEMINI_API_KEY가 설정되지 않았습니다" },
         { status: 500 }
       );
     }
 
     // Load user context + glossary from settings
-    const settingsRow = await cfEnv.DB.prepare(
+    const settingsRow = await env.DB.prepare(
       "SELECT user_role, company_size, audience, glossary FROM settings WHERE id = 'default'"
     ).first<UserContext & { glossary?: string }>();
     const userContext: UserContext = settingsRow || {};
@@ -91,7 +86,7 @@ export async function POST(request: NextRequest) {
     let examples: FewShotExample[] = [];
     if (hasExamples) {
       try {
-        examples = await fetchExamplesByIds(cfEnv.DB, exampleIds);
+        examples = await fetchExamplesByIds(env.DB, exampleIds);
       } catch (e) {
         console.error("Example lookup failed:", e);
       }
@@ -100,9 +95,9 @@ export async function POST(request: NextRequest) {
     const prompt = buildTranslationPrompt(koreanText, resolvedStyle, userContext, settingsRow?.glossary, examples);
     const id = generateId();
     const now = new Date().toISOString();
-    const geminiKey = cfEnv.GEMINI_API_KEY;
-    const db = cfEnv.DB;
-    const ai = cfEnv.AI;
+    const geminiKey = env.GEMINI_API_KEY;
+    const db = env.DB;
+    const ai = env.AI;
     const encoder = new TextEncoder();
 
     const stream = new ReadableStream({
@@ -173,7 +168,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("Translation error:", error);
-    return NextResponse.json(
+    return Response.json(
       { error: error instanceof Error ? error.message : "번역 중 오류가 발생했습니다" },
       { status: 500 }
     );

@@ -1,10 +1,11 @@
 name = "dev-translator"
-main = ".open-next/worker.js"
+main = "worker/index.ts"
 compatibility_date = "2024-12-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Assets directory for static files
-assets = { directory = ".open-next/assets", binding = "ASSETS" }
+# Static frontend built by Vite. Unknown paths fall back to index.html (client-side
+# routing); /api/* always goes to the Worker, so it never receives index.html.
+assets = { directory = "dist", not_found_handling = "single-page-application", run_worker_first = ["/api/*"] }
 
 # D1 Database binding
 [[d1_databases]]
