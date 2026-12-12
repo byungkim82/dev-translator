@@ -36,7 +36,7 @@
 
 ### 사전 요구사항
 
-- Node.js 18+
+- Node.js 22.19+
 - npm 또는 yarn
 - Cloudflare 계정 (배포 시)
 
