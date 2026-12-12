@@ -1,6 +1,3 @@
-import { NextResponse } from "next/server";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
-
 interface Translation {
   id: string;
   korean_text: string;
@@ -12,12 +9,9 @@ interface Translation {
   created_at: string;
 }
 
-export async function GET() {
+export async function GET(_request: Request, env: CloudflareEnv) {
   try {
-    const { env } = await getCloudflareContext();
-    const cfEnv = env as CloudflareEnv;
-
-    const result = await cfEnv.DB.prepare(
+    const result = await env.DB.prepare(
       `SELECT id, korean_text, english_text, model, style, category, is_favorite, created_at
        FROM translations
        ORDER BY created_at DESC`
@@ -42,7 +36,7 @@ export async function GET() {
     // Add BOM for Excel compatibility
     const csvWithBom = "\uFEFF" + csv;
 
-    return new NextResponse(csvWithBom, {
+    return new Response(csvWithBom, {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="translations_${new Date().toISOString().split("T")[0]}.csv"`,
@@ -50,7 +44,7 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Export error:", error);
-    return NextResponse.json(
+    return Response.json(
       { error: "내보내기 중 오류가 발생했습니다" },
       { status: 500 }
     );

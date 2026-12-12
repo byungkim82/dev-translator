@@ -1,5 +1,3 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { streamGeminiText, cleanGeminiOutput } from "@/lib/ai/gemini";
 import { buildReadingPrompt } from "@/lib/prompts";
 import { encodeStreamEvent, type StreamEvent } from "@/lib/stream-protocol";
@@ -17,7 +15,7 @@ import { insertReadingHistory } from "@/lib/reading-history";
 // to their tuning).
 const READING_STYLE = "reading";
 
-export async function POST(request: NextRequest) {
+export async function POST(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
   try {
     const body = (await request.json()) as { englishText?: string };
     // Reading mode is locked to the cheap/fast default model — the premium model
@@ -27,18 +25,16 @@ export async function POST(request: NextRequest) {
     const rawText = body.englishText;
 
     if (!rawText || typeof rawText !== "string" || !rawText.trim()) {
-      return NextResponse.json({ error: "번역할 영어 텍스트가 필요합니다" }, { status: 400 });
+      return Response.json({ error: "번역할 영어 텍스트가 필요합니다" }, { status: 400 });
     }
     const englishText = rawText.trim();
 
-    const { env, ctx } = await getCloudflareContext();
-    const cfEnv = env as CloudflareEnv;
-    if (!cfEnv.GEMINI_API_KEY) {
-      return NextResponse.json({ error: "GEMINI_API_KEY가 설정되지 않았습니다" }, { status: 500 });
+    if (!env.GEMINI_API_KEY) {
+      return Response.json({ error: "GEMINI_API_KEY가 설정되지 않았습니다" }, { status: 500 });
     }
 
     const prompt = buildReadingPrompt(englishText);
-    const geminiKey = cfEnv.GEMINI_API_KEY;
+    const geminiKey = env.GEMINI_API_KEY;
     const encoder = new TextEncoder();
 
     const stream = new ReadableStream({
@@ -81,7 +77,7 @@ export async function POST(request: NextRequest) {
           // target = Korean output.
           if (koreanOutput.trim() && !truncated) {
             ctx.waitUntil(
-              insertReadingHistory(cfEnv.DB, {
+              insertReadingHistory(env.DB, {
                 id: generateId(),
                 source_text: englishText,
                 target_text: koreanOutput,
@@ -109,7 +105,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("Reading translation error:", error);
-    return NextResponse.json(
+    return Response.json(
       { error: error instanceof Error ? error.message : "번역 중 오류가 발생했습니다" },
       { status: 500 }
     );
