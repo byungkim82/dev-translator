@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, useLocation } from "wouter";
 
 const tabs = [
   { href: "/", label: "번역" },
@@ -11,7 +10,7 @@ const tabs = [
 ];
 
 export function Navigation() {
-  const pathname = usePathname();
+  const [pathname] = useLocation();
 
   return (
     <nav className="flex gap-2 bg-white rounded-lg p-2 mb-6 shadow-sm">

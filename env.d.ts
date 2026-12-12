@@ -6,7 +6,6 @@ declare global {
     AI: Ai;
     GEMINI_API_KEY: string;
     OPENAI_API_KEY: string;
-    ASSETS: Fetcher;
   }
 
   namespace NodeJS {
