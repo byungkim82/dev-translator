@@ -6,10 +6,10 @@
 
 ## ✨ 주요 기능
 
-- **AI 번역**: Gemini 2.5 Flash Lite를 활용한 고품질 번역
+- **AI 번역**: Gemini 3.1 Flash Lite를 활용한 고품질 번역
 - **양방향 번역**: 한국어 → 영어(작성) + 영어 → 한국어 읽기 모드(들어오는 Slack/PR/이슈를 빠르게 이해, 기술용어는 영어 보존)
 - **4가지 번역 스타일**: 캐주얼 업무용(기본), 격식있는 업무용, 매우 캐주얼, 기술 문서용
-- **스마트 유사 번역 추천**: OpenAI Embedding 기반 유사 번역 자동 검색 (코사인 유사도 > 0.85)
+- **스마트 유사 번역 추천**: bge-m3 임베딩 기반 유사 번역 자동 검색 (코사인 유사도 ≥ 0.68)
 - **강력한 히스토리 관리**: 전체 텍스트 검색, 필터링, 정렬, 즐겨찾기
 - **데이터 관리**: CSV Export, 사용 통계, 자동 카테고리 분류
 - **원클릭 복사**: 번역 결과 클립보드 복사
@@ -17,20 +17,20 @@
 ## 🛠️ 기술 스택
 
 ### Frontend
-- **Framework**: Next.js 15 (App Router) with TurboPack
-- **React**: 19.1.0
+- **Build**: Vite
+- **React**: 19 (SPA, wouter 라우팅)
 - **Styling**: Tailwind CSS v4
 - **State Management**: TanStack Query v5
 
 ### Backend
 - **Runtime**: Cloudflare Workers
 - **Database**: Cloudflare D1 (SQLite)
-- **Deployment**: OpenNext (@opennextjs/cloudflare)
+- **API**: Worker가 API와 정적 화면을 함께 제공 (`worker/index.ts`)
 
 ### AI
-- **Translation**: Google Gemini 2.5 Flash Lite
-- **Embeddings**: OpenAI text-embedding-3-small (1536 dimensions)
-- **Similarity Search**: Cosine similarity > 0.85
+- **Translation**: Google Gemini 3.1 Flash Lite (기본) / 3.5 Flash (고품질)
+- **Embeddings**: bge-m3, Workers AI (1024 dimensions)
+- **Similarity Search**: Cosine similarity ≥ 0.68
 
 ## 🚀 빠른 시작
 
@@ -55,12 +55,10 @@ npm install
 ```bash
 # .dev.vars
 GEMINI_API_KEY=your_gemini_api_key_here
-OPENAI_API_KEY=your_openai_api_key_here  # 선택사항 (유사 번역 검색용)
 ```
 
 **API 키 발급:**
 - **Gemini API**: https://aistudio.google.com/app/apikey
-- **OpenAI API**: https://platform.openai.com/api-keys
 
 ### 3. 데이터베이스 마이그레이션
 
@@ -72,17 +70,19 @@ npm run db:migrate:local
 
 ### 4. 로컬 개발 서버 실행
 
-**Next.js 개발 서버** (핫 리로드):
-```bash
-npm run dev
-```
-
-**Wrangler 개발 서버** (D1 데이터베이스 포함):
+**API 서버** (Worker + 로컬 D1):
 ```bash
 npm run dev:wrangler
 ```
 
-브라우저에서 http://localhost:3000 을 엽니다.
+**화면 개발 서버** (핫 리로드, 다른 터미널에서 실행):
+```bash
+npm run dev
+```
+
+브라우저에서 http://localhost:3000 을 엽니다. `/api` 요청은 API 서버(8787)로 전달됩니다.
+
+> Workers AI는 로컬에서도 Cloudflare에서 실행되어 로그인이 필요할 수 있습니다. 유사 번역 검색 없이 쓰려면 `npx wrangler dev --local`을 실행하세요.
 
 ### 5. 번역 시작!
 
@@ -95,45 +95,35 @@ npm run dev:wrangler
 
 ```
 dev-translator/
+├── index.html                   # SPA entry (title, meta)
 ├── app/
-│   ├── api/
-│   │   ├── translate/route.ts   # POST - 번역 API
-│   │   ├── similar/route.ts     # POST - 유사 번역 검색
-│   │   ├── history/route.ts     # GET/PATCH/DELETE - 히스토리 관리
-│   │   ├── settings/route.ts    # GET/PUT - 설정 관리
-│   │   ├── export/route.ts      # GET - CSV 내보내기
-│   │   └── categorize/route.ts  # POST - 자동 카테고리 분류
-│   ├── history/page.tsx         # 히스토리 페이지
-│   ├── settings/page.tsx        # 설정 및 통계 페이지
-│   ├── layout.tsx               # 루트 레이아웃 (내비게이션)
-│   ├── page.tsx                 # 메인 번역 페이지
-│   ├── providers.tsx            # TanStack Query Provider
-│   └── globals.css              # Tailwind CSS 스타일
-├── components/
-│   ├── Navigation.tsx           # 탭 내비게이션
-│   ├── TranslateForm.tsx        # 번역 입력 폼
-│   ├── TranslationResult.tsx    # 번역 결과 표시
-│   ├── SimilarModal.tsx         # 유사 번역 모달
-│   ├── HistoryList.tsx          # 히스토리 목록 (페이지네이션)
-│   ├── HistoryCard.tsx          # 히스토리 아이템
-│   ├── SearchFilters.tsx        # 검색 및 필터 컨트롤
-│   └── Toast.tsx                # 토스트 알림
+│   ├── main.tsx                 # React mount
+│   ├── App.tsx                  # Layout + client routes (wouter)
+│   ├── page.tsx                 # Main translation page
+│   ├── history/page.tsx         # History page with search/filter
+│   ├── reading-history/page.tsx # EN→KO reading log
+│   ├── settings/page.tsx        # Settings and stats page
+│   ├── providers.tsx            # TanStack Query provider
+│   ├── globals.css              # Tailwind CSS styles
+│   └── api/*/route.ts           # API handlers: (request, env, ctx) => Response
+│       # translate, read, similar, history, reading-history,
+│       # settings, export, categorize, backfill
+├── worker/
+│   ├── index.ts                 # Worker entry: maps path + method to a handler
+│   ├── index.test.ts            # API tests on in-memory SQLite + real migrations
+│   └── test/d1.ts               # D1 stand-in for tests
+├── components/                  # Navigation, TranslateForm, TranslationResult, TmPanel, ...
 ├── lib/
-│   ├── ai/
-│   │   ├── gemini.ts            # Gemini API Wrapper
-│   │   └── embedding.ts         # OpenAI Embedding API
-│   ├── prompts.ts               # 번역 프롬프트 템플릿
-│   ├── similarity.ts            # 코사인 유사도 계산
-│   └── utils.ts                 # 유틸리티 함수
-├── migrations/
-│   ├── 0001_create_translations.sql
-│   └── 0002_create_settings.sql
-├── .github/workflows/
-│   └── deploy.yml               # GitHub Actions CI/CD
-├── legacy/                      # 레거시 단일 HTML 파일 (참고용)
-├── wrangler.toml                # Cloudflare Workers 설정
-├── open-next.config.ts          # OpenNext 설정
-└── package.json
+│   ├── ai/gemini.ts             # Gemini API wrapper (streaming)
+│   ├── ai/embedding-edge.ts     # bge-m3 embeddings via Workers AI
+│   ├── prompts.ts               # Translation prompt templates
+│   ├── translate-core.ts        # Persistence + background embedding
+│   ├── stream-protocol.ts       # NDJSON stream events
+│   └── ...                      # cache, examples, similarity, utils
+├── migrations/                  # D1 migrations (0001–0007)
+├── docs/                        # Backlog (IMPROVEMENTS.md) and design docs
+├── vite.config.mts              # Frontend build → dist/
+└── wrangler.toml                # Worker, assets, D1 and AI bindings
 ```
 
 ## 💾 데이터베이스 스키마
@@ -147,7 +137,10 @@ CREATE TABLE translations (
   model TEXT DEFAULT 'gemini-flash',
   style TEXT DEFAULT 'casual-work',
   category TEXT,
-  embedding TEXT,              -- JSON array (1536 floats)
+  embedding TEXT,              -- 이전 OpenAI 벡터 (더 이상 저장하지 않음)
+  embedding_v2 TEXT,           -- bge-m3 벡터 (JSON, 1024 floats)
+  embedding_version TEXT,
+  had_examples INTEGER,
   is_favorite INTEGER DEFAULT 0,
   char_count INTEGER,
   token_count INTEGER,
@@ -200,7 +193,6 @@ Cloudflare Workers 시크릿 설정:
 
 ```bash
 npx wrangler secret put GEMINI_API_KEY
-npx wrangler secret put OPENAI_API_KEY
 ```
 
 ### 3. 데이터베이스 마이그레이션 (프로덕션)
@@ -233,9 +225,11 @@ Cloudflare Access를 사용하여 이메일 화이트리스트 기반 인증을 
 ### npm 스크립트
 
 ```bash
-npm run dev              # Next.js 개발 서버
-npm run dev:wrangler     # Wrangler 개발 서버 (D1 포함)
-npm run build            # 프로덕션 빌드
+npm run dev              # 화면 개발 서버 (Vite, 핫 리로드)
+npm run dev:wrangler     # API 서버 (Worker + D1)
+npm run build            # 타입 체크 + 화면 빌드
+npm run lint             # 린트
+npm run test:run         # 테스트
 npm run deploy           # Cloudflare Workers 배포
 npm run db:migrate:local # 로컬 DB 마이그레이션
 npm run db:migrate:prod  # 프로덕션 DB 마이그레이션
@@ -261,11 +255,11 @@ npm run db:migrate:prod  # 프로덕션 DB 마이그레이션
 ## 💰 비용 추정
 
 월 200번 사용 기준:
-- **Gemini 2.5 Flash Lite** (200번): ~$0.01
-- **OpenAI Embedding** (200번): ~$0.003
+- **Gemini Flash Lite** (200번): ~$0.01 (2.5 기준 추정치)
+- **Workers AI 임베딩**: 무료 할당량 범위
 - **Cloudflare Workers**: Free tier (100,000 requests/day)
 - **Cloudflare D1**: Free tier (5GB storage)
-- **총계**: ~$0.013/월
+- **총계**: ~$0.01/월
 
 ## 🔒 보안 & 프라이버시
 
@@ -277,7 +271,7 @@ npm run db:migrate:prod  # 프로덕션 DB 마이그레이션
 
 ## 📦 레거시
 
-단일 HTML 파일 버전은 `legacy/` 폴더에 보관되어 있습니다. 현재 프로젝트는 Next.js + Cloudflare Workers 아키텍처로 마이그레이션되었습니다.
+단일 HTML 파일 버전은 `legacy/` 폴더에 보관되어 있습니다. 현재 프로젝트는 React + Vite 화면과 Cloudflare Workers API로 구성되어 있습니다.
 
 ## 🤝 기여 방법
 
@@ -303,9 +297,7 @@ MIT License - 자유롭게 사용하세요!
 
 - **Claude AI**: 코드 생성 및 개발 지원
 - **Google Gemini**: 고품질 번역 제공
-- **OpenAI**: Embedding API
 - **Cloudflare**: Workers 및 D1 Database 플랫폼
-- **Vercel**: Next.js 프레임워크
 
 ---
 
